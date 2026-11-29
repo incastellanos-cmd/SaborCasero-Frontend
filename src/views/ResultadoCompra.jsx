@@ -6,7 +6,7 @@ import { useConsultaPedidos } from '../data/useConsultaPedidos';
 const ResultadoCompra = ({ tipo }) => {
   const [params] = useSearchParams();
   const id = params.get('pedido');
-  const ruta = tipo === 'exitosa' && /^[1-9]\d*$/.test(id ?? '') ? '/api/pedidos/' + id : null;
+  const ruta = tipo === 'exitosa' && /^[1-9]\d*$/.test(id ?? '') ? '/api/v1/pedidos/' + id : null;
   const { datos: pedido, error } = useConsultaPedidos(ruta);
 
   return (

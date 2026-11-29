@@ -15,7 +15,7 @@ describe('CRUD de productos del administrador', () => {
     const datos = [{ id: 42, codigo: 'PR99' }];
     const solicitar = vi.fn().mockResolvedValue(datos);
     await expect(listarProductosAdmin(solicitar, signal)).resolves.toEqual(datos);
-    expect(solicitar).toHaveBeenCalledWith('/api/productos', { signal });
+    expect(solicitar).toHaveBeenCalledWith('/api/v1/productos', { signal });
   });
 
   it('envía el código comercial en el cuerpo y reserva el id para la ruta de edición', async () => {
@@ -27,8 +27,8 @@ describe('CRUD de productos del administrador', () => {
     });
     await guardarProductoAdmin(solicitar, null, body);
     await guardarProductoAdmin(solicitar, 42, body);
-    expect(solicitar).toHaveBeenNthCalledWith(1, '/api/productos', { method: 'POST', body });
-    expect(solicitar).toHaveBeenNthCalledWith(2, '/api/productos/42', { method: 'PUT', body });
+    expect(solicitar).toHaveBeenNthCalledWith(1, '/api/v1/productos', { method: 'POST', body });
+    expect(solicitar).toHaveBeenNthCalledWith(2, '/api/v1/productos/42', { method: 'PUT', body });
   });
 
   it.each([
@@ -43,7 +43,7 @@ describe('CRUD de productos del administrador', () => {
     const conflicto = { status: 409 };
     const solicitar = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(conflicto);
     await expect(eliminarProductoAdmin(solicitar, 42)).resolves.toBeUndefined();
-    expect(solicitar).toHaveBeenCalledWith('/api/productos/42', { method: 'DELETE' });
+    expect(solicitar).toHaveBeenCalledWith('/api/v1/productos/42', { method: 'DELETE' });
     await expect(eliminarProductoAdmin(solicitar, 42)).rejects.toBe(conflicto);
     expect(errorProductoAdmin(conflicto, 'eliminar')).toContain('asociado a un pedido');
     expect(errorProductoAdmin(conflicto, 'guardar')).toContain('código comercial');

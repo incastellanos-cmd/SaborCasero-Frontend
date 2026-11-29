@@ -5,7 +5,7 @@ export function errorHttp(status) {
 export async function authRequest(path, body) {
   const headers = { 'X-Sabor-Sesion': '1' };
   if (body) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api/auth/' + path, {
+  const response = await fetch('/api/v1/auth/' + path, {
     method: 'POST',
     credentials: 'same-origin',
     headers,
