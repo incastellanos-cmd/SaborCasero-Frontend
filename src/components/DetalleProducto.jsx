@@ -54,9 +54,11 @@ function DetalleProducto() {
           </p>
           <p>Stock disponible: {producto.stock}</p>
 
-          <button className="btn btn-success" onClick={agregarAlCarrito} disabled={producto.stock <= 0}>
-            {producto.stock > 0 ? "Agregar al carrito" : "Sin stock"}
-          </button>
+          {rol !== 'vendedor' && (
+            <button className="btn btn-success" onClick={agregarAlCarrito} disabled={producto.stock <= 0}>
+              {producto.stock > 0 ? "Agregar al carrito" : "Sin stock"}
+            </button>
+          )}
         </div>
       </div>
     </div>

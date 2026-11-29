@@ -12,6 +12,21 @@ const Navbar = () => {
     navigate('/login');
   };
 
+  if (rol === 'vendedor') {
+    return (
+      <nav className="navbar navbar-light bg-light shadow-sm">
+        <div className="container d-flex flex-wrap gap-2">
+          <span className="navbar-brand fw-bold">SaborCasero</span>
+          <div className="d-flex flex-wrap gap-2">
+            <Link to="/catalogo" className="btn btn-outline-success">Productos</Link>
+            <Link to="/pedidos" className="btn btn-outline-success">Pedidos</Link>
+            <button className="btn btn-outline-secondary" type="button" onClick={salir}>Cerrar sesión</button>
+          </div>
+        </div>
+      </nav>
+    );
+  }
+
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
       <div className="container">

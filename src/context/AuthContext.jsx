@@ -5,13 +5,14 @@ import { ROLES } from '../data/roles';
 const SESSION_KEY = 'sc_api_session';
 const API_ROLES = {
   CLIENTE: 'cliente',
+  VENDEDOR: 'vendedor',
   ADMINISTRADOR: 'admin',
   MESERO: 'recepcion',
   COCINERO: 'chef',
   JEFE_COCINA: 'jefe_cocina',
   REPARTIDOR: 'delivery',
 };
-const roles = { ...ROLES, recepcion: 'Mesero', chef: 'Cocinero', jefe_cocina: 'Jefe de cocina', delivery: 'Repartidor' };
+const roles = { ...ROLES, vendedor: 'Vendedor', recepcion: 'Mesero', chef: 'Cocinero', jefe_cocina: 'Jefe de cocina', delivery: 'Repartidor' };
 
 async function authRequest(path, options) {
   const response = await fetch('/api/auth/' + path, options);

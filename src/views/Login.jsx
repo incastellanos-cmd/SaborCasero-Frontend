@@ -9,7 +9,9 @@ const Login = () => {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const location = useLocation();
-  const destino = location.state?.desde || (sesion?.rol === 'cliente' ? '/' : sesion?.rol === 'admin' ? '/admin' : '/pedidos');
+  const destino = sesion?.rol === 'vendedor'
+    ? '/catalogo'
+    : location.state?.desde || (sesion?.rol === 'cliente' ? '/' : sesion?.rol === 'admin' ? '/admin' : '/pedidos');
 
   if (verificando) return <p className="container mt-4" role="status">Verificando sesión…</p>;
   if (sesion) return <Navigate to={destino} replace />;
