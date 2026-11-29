@@ -1,5 +1,7 @@
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { obtenerProductoPorId } from "../data/datos";
+import { useProductos } from '../data/useProductos';
+import EstadoProductos from './EstadoProductos';
+import ImagenProducto from './ImagenProducto';
 import { useCarrito } from "../context/CarritoContext";
 import { useAuth } from "../context/authSession";
 import { obtenerPrecioFinal } from "../data/tienda";
@@ -10,7 +12,7 @@ function DetalleProducto() {
   const { usuario, rol, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const producto = obtenerProductoPorId(id);
+  const { datos: producto, estado } = useProductos(id);
 
   const agregarAlCarrito = () => {
     if (rol !== "cliente") {
@@ -25,7 +27,7 @@ function DetalleProducto() {
   if (!producto) {
     return (
       <div className="container mt-4">
-        <h2>Producto no encontrado</h2>
+        <EstadoProductos estado={estado} />
       </div>
     );
   }
@@ -34,11 +36,7 @@ function DetalleProducto() {
     <div className="container mt-4">
       <div className="row">
         <div className="col-md-6">
-          <img
-            src={producto.imagen}
-            alt={producto.nombre}
-            className="img-fluid rounded"
-          />
+          <ImagenProducto producto={producto} className="img-fluid rounded" />
         </div>
 
         <div className="col-md-6">
@@ -56,8 +54,8 @@ function DetalleProducto() {
           </p>
           <p>Stock disponible: {producto.stock}</p>
 
-          <button className="btn btn-success" onClick={agregarAlCarrito}>
-            Agregar al carrito
+          <button className="btn btn-success" onClick={agregarAlCarrito} disabled={producto.stock <= 0}>
+            {producto.stock > 0 ? "Agregar al carrito" : "Sin stock"}
           </button>
         </div>
       </div>

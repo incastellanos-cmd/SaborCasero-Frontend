@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from './authSession';
 import { ROLES } from '../data/roles';
 
@@ -80,15 +80,33 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const respuesta = await enviarDatos('login', { email: email.trim(), password });
+    const usuario = await authRequest('me', { headers: { Authorization: 'Bearer ' + respuesta.token } });
     const datos = { token: respuesta.token, expiresAt: Date.now() + respuesta.expiresIn * 1000 };
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(datos));
-    setSesion({ ...datos, usuario: perfil(respuesta.usuario) });
+    setSesion({ ...datos, usuario: perfil(usuario) });
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     sessionStorage.removeItem(SESSION_KEY);
     setSesion(null);
-  };
+  }, []);
+
+  const token = sesion?.token;
+  const solicitar = useCallback(async (ruta, { signal, body } = {}) => {
+    if (!token) throw Object.assign(new Error('La sesión no está disponible.'), { status: 401 });
+
+    const headers = { Authorization: 'Bearer ' + token };
+    if (body) headers['Content-Type'] = 'application/json';
+    const respuesta = await fetch(ruta, {
+      method: body ? 'POST' : 'GET',
+      headers,
+      signal,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (respuesta.status === 401 && leerSesion()?.token === token) logout();
+    if (!respuesta.ok) throw Object.assign(new Error('La solicitud no se completó.'), { status: respuesta.status });
+    return respuesta.json();
+  }, [token, logout]);
 
   return (
     <AuthContext.Provider value={{
@@ -98,6 +116,7 @@ export const AuthProvider = ({ children }) => {
       verificando,
       login,
       logout,
+      solicitar,
       registrar: (datos) => enviarDatos('registro', datos),
     }}>
       {children}

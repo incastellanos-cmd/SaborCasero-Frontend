@@ -6,7 +6,7 @@ const RutaProtegida = ({ roles, children }) => {
   const location = useLocation();
 
   if (verificando) return <p className="container mt-4" role="status">Verificando sesión…</p>;
-  if (!rol) return <Navigate to="/login" replace state={{ desde: location.pathname }} />;
+  if (!rol) return <Navigate to="/login" replace state={{ desde: location.pathname + location.search }} />;
   if (roles && !roles.includes(rol)) {
     return (
       <div className="container mt-4">

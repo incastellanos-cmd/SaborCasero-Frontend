@@ -1,71 +1,48 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useCarrito } from '../context/CarritoContext';
+import DetallesPedido from '../components/DetallesPedido';
 import { useAuth } from '../context/authSession';
-import { COLORES, ESTADOS, ETIQUETAS, TRANSICIONES, puedeAvanzar } from '../data/roles';
+import { estadosPedido, formatoTotal } from '../data/pedidosApi';
+import { useConsultaPedidos } from '../data/useConsultaPedidos';
 
-const Pedidos = () => {
-  const { pedidos, avanzarPedido, eliminarPedido } = useCarrito();
-  const { rol, roles, usuario } = useAuth();
-  const [soloMios, setSoloMios] = useState(true);
-
-  const esCliente = rol === 'cliente';
-  const visibles = esCliente
-    ? pedidos.filter((p) => p.cliente === usuario.usuario)
-    : soloMios
-      ? pedidos.filter((p) => puedeAvanzar(rol, p.estado))
-      : pedidos;
+function TarjetaPedido({ pedido, esCliente }) {
+  const [abierto, setAbierto] = useState(false);
+  const [estado, color] = estadosPedido[pedido.estado] ?? [pedido.estado, 'secondary'];
 
   return (
-    <div className="container mt-4">
-      <div className="d-flex justify-content-between align-items-center">
-        <h1>{esCliente ? 'Mis pedidos' : `Pedidos — ${roles[rol] ?? rol}`}</h1>
-        {!esCliente && (
-          <div className="form-check form-switch">
-            <input id="soloMios" className="form-check-input" type="checkbox" checked={soloMios} onChange={(e) => setSoloMios(e.target.checked)} />
-            <label htmlFor="soloMios" className="form-check-label">Solo los que debo atender</label>
-          </div>
-        )}
+    <div className="card mb-3 shadow-sm">
+      <div className="card-header d-flex justify-content-between align-items-center">
+        <strong>Pedido #{pedido.id}{!esCliente && ' · Cliente #' + pedido.clienteId}</strong>
+        <span className={'badge bg-' + color}>{estado}</span>
       </div>
-      {visibles.length === 0 && (
+      <div className="card-body">
+        <p className="small text-muted mb-2">{new Date(pedido.fecha).toLocaleString('es-CL')} · {pedido.tipo === 'DELIVERY' ? 'Delivery' : 'En el local'}</p>
+        <p className="fw-bold">Total: {formatoTotal(pedido.total)}</p>
+        <button className="btn btn-outline-success" type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          {abierto ? 'Ocultar detalles' : 'Ver detalles'}
+        </button>
+        {abierto && <div className="mt-3"><DetallesPedido id={pedido.id} /></div>}
+      </div>
+    </div>
+  );
+}
+
+const Pedidos = ({ integrado = false }) => {
+  const { rol, roles } = useAuth();
+  const { datos: pedidos, error } = useConsultaPedidos('/api/pedidos');
+  const esCliente = rol === 'cliente';
+
+  return (
+    <div className={integrado ? undefined : 'container mt-4'}>
+      {!integrado && <h1>{esCliente ? 'Mis pedidos' : 'Pedidos — ' + (roles[rol] ?? rol)}</h1>}
+      {error && <p className="alert alert-danger" role="alert">{error.status === 403 ? 'Tu cuenta no tiene permiso para consultar pedidos.' : 'No se pudieron cargar los pedidos. Revisa la conexión e inténtalo nuevamente.'}</p>}
+      {!error && !pedidos && <p role="status">Cargando pedidos…</p>}
+      {pedidos?.length === 0 && (
         <p className="text-muted">
-          {esCliente ? <>Aún no tienes pedidos. <Link to="/categorias">Ver productos</Link></> : 'No hay pedidos pendientes para tu rol.'}
+          {esCliente ? <>Aún no tienes pedidos. <Link to="/categorias">Ver productos</Link></> : 'No hay pedidos disponibles para tu rol.'}
         </p>
       )}
-      {visibles.map((p) => (
-        <div key={p.id} className="card mb-3 shadow-sm">
-          <div className="card-header d-flex justify-content-between align-items-center">
-            <strong>{p.id}</strong>
-            <span className={`badge bg-${COLORES[p.estado]}`}>{ETIQUETAS[p.estado]}</span>
-          </div>
-          <div className="card-body">
-            <ul className="mb-2">
-              {p.items.map((i) => (
-                <li key={i.id}>{i.cantidad} x {i.nombre} — ${(i.precio * i.cantidad).toLocaleString('es-CL')}</li>
-              ))}
-            </ul>
-            <p className="fw-bold">Total: ${p.total.toLocaleString('es-CL')}</p>
-            <ol className="small text-muted">
-              {ESTADOS.filter((e) => p.historial.some((h) => h.estado === e)).map((e) => {
-                const registro = p.historial.find((h) => h.estado === e);
-                return (
-                  <li key={e} className="text-dark">
-                    {ETIQUETAS[e]} — {new Date(registro.fecha).toLocaleString('es-CL')}
-                  </li>
-                );
-              })}
-            </ol>
-            {puedeAvanzar(rol, p.estado) && (
-              <button className="btn btn-success me-2" onClick={() => avanzarPedido(p.id)}>{TRANSICIONES[p.estado].accion}</button>
-            )}
-            {esCliente && (p.estado === 'pedido' || p.estado === 'entregado') && (
-              <button className="btn btn-outline-danger" onClick={() => eliminarPedido(p.id)}>
-                {p.estado === 'pedido' ? 'Cancelar' : 'Eliminar'}
-              </button>
-            )}
-          </div>
-        </div>
-      ))}
+      {pedidos?.map((pedido) => <TarjetaPedido key={pedido.id} pedido={pedido} esCliente={esCliente} />)}
     </div>
   );
 };

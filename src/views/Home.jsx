@@ -1,9 +1,10 @@
 // src/views/Home.jsx
-import { obtenerProductos } from '../data/datos';
+import { useProductos } from '../data/useProductos';
+import EstadoProductos from '../components/EstadoProductos';
 import ProductCard from '../components/ProductCard';
 
 const Home = () => {
-  const productos = obtenerProductos();
+  const { datos: productos = [], estado } = useProductos();
 
   return (
     <div className="container mt-4">
@@ -19,11 +20,13 @@ const Home = () => {
 
       <h2 className="mb-4">Nuestros Platos y Productos</h2>
 
-      <div className="row">
-        {productos.map(producto => (
-          <ProductCard key={producto.id} producto={producto} />
-        ))}
-      </div>
+      <EstadoProductos estado={estado} vacio={productos.length === 0}>
+        <div className="row">
+          {productos.map(producto => (
+            <ProductCard key={producto.id} producto={producto} />
+          ))}
+        </div>
+      </EstadoProductos>
     </div>
   );
 };

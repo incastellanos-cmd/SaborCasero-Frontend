@@ -1,45 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useCarrito } from '../context/CarritoContext';
-import { COLORES, ESTADOS, ETIQUETAS } from '../data/roles';
+import Pedidos from './Pedidos';
 import { actualizarProducto, crearProducto, eliminarProducto, obtenerProductos } from '../data/datos';
 import { obtenerMensajes } from '../data/mensajes';
 
 const VACIO = { id: '', nombre: '', categoria: '', tiempo_prep: 5, precio: 0, stock: 0, imagen: '' };
 
-const PanelPedidos = () => {
-  const { pedidos, eliminarPedido } = useCarrito();
-  if (pedidos.length === 0) return <p className="text-muted">No hay pedidos.</p>;
-  return pedidos.map((p) => {
-    const avance = Math.round((ESTADOS.indexOf(p.estado) / (ESTADOS.length - 1)) * 100);
-    return (
-      <div key={p.id} className="card mb-3 shadow-sm">
-        <div className="card-header d-flex justify-content-between align-items-center">
-          <span><strong>{p.id}</strong> · {p.cliente}</span>
-          <span className={`badge bg-${COLORES[p.estado]}`}>{ETIQUETAS[p.estado]}</span>
-        </div>
-        <div className="card-body">
-          <div className="progress mb-2" role="progressbar" aria-valuenow={avance} aria-valuemin="0" aria-valuemax="100">
-            <div className={`progress-bar bg-${COLORES[p.estado]}`} style={{ width: `${avance}%` }}>{avance}%</div>
-          </div>
-          <ul className="small mb-2">
-            {p.items.map((i) => (
-              <li key={i.id}>{i.cantidad} x {i.nombre}</li>
-            ))}
-          </ul>
-          <ol className="small text-muted">
-            {ESTADOS.filter((e) => p.historial.some((h) => h.estado === e)).map((e) => (
-              <li key={e}>{ETIQUETAS[e]} — {new Date(p.historial.find((h) => h.estado === e).fecha).toLocaleString('es-CL')}</li>
-            ))}
-          </ol>
-          <div className="d-flex justify-content-between align-items-center">
-            <span className="fw-bold">Total: ${p.total.toLocaleString('es-CL')}</span>
-            <button className="btn btn-sm btn-outline-danger" onClick={() => eliminarPedido(p.id)}>Eliminar</button>
-          </div>
-        </div>
-      </div>
-    );
-  });
-};
+const PanelPedidos = () => <Pedidos integrado />;
 
 const PanelProductos = () => {
   const [productos, setProductos] = useState(obtenerProductos);
