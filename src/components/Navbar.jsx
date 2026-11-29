@@ -7,9 +7,12 @@ const Navbar = () => {
   const { usuario, rol, roles, logout } = useAuth();
   const navigate = useNavigate();
 
-  const salir = () => {
-    logout();
-    navigate('/login');
+  const salir = async () => {
+    const cerrada = await logout();
+    navigate('/login', {
+      replace: true,
+      state: cerrada ? null : { errorSesion: 'No se confirmó el cierre en el servidor. Vuelve a intentarlo cuando haya conexión.' },
+    });
   };
 
   if (rol === 'vendedor') {

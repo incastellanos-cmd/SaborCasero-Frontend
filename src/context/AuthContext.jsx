@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthContext } from './authSession';
+import { authRequest, conBloqueoSesion, errorHttp, solicitudAutenticada } from './sesionApi';
 import { ROLES } from '../data/roles';
 
-const SESSION_KEY = 'sc_api_session';
+const SESION_CERRADA = 'sc_sesion_cerrada';
 const API_ROLES = {
   CLIENTE: 'cliente',
   VENDEDOR: 'vendedor',
@@ -14,100 +15,125 @@ const API_ROLES = {
 };
 const roles = { ...ROLES, vendedor: 'Vendedor', recepcion: 'Mesero', chef: 'Cocinero', jefe_cocina: 'Jefe de cocina', delivery: 'Repartidor' };
 
-async function authRequest(path, options) {
-  const response = await fetch('/api/auth/' + path, options);
-  if (!response.ok) {
-    throw Object.assign(new Error('La solicitud de autenticación no se completó.'), { status: response.status });
-  }
-  return response.json();
-}
-
-function enviarDatos(path, datos) {
-  return authRequest(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(datos),
-  });
-}
-
 function perfil(usuario) {
   return { ...usuario, rol: API_ROLES[usuario.rol] ?? null, usuario: usuario.email };
 }
 
-function leerSesion() {
-  try {
-    const guardada = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    return guardada?.token && guardada.expiresAt > Date.now() ? guardada : null;
-  } catch {
-    return null;
-  }
-}
-
 export const AuthProvider = ({ children }) => {
-  const [sesionInicial] = useState(leerSesion);
   const [sesion, setSesion] = useState(null);
-  const [verificando, setVerificando] = useState(Boolean(sesionInicial));
+  const [verificando, setVerificando] = useState(true);
+  const actual = useRef(null);
+  const generacion = useRef(0);
+  const pendiente = useRef(null);
+
+  const actualizar = useCallback((datos) => {
+    const siguiente = datos && {
+      token: datos.token,
+      usuario: perfil(datos.usuario),
+      expiresAt: Date.now() + datos.expiresIn * 1000,
+    };
+    actual.current = siguiente;
+    setSesion(siguiente);
+    return siguiente;
+  }, []);
+
+  const renovar = useCallback((tokenAnterior) => {
+    const turno = generacion.current;
+    if (localStorage.getItem(SESION_CERRADA)) return Promise.resolve(null);
+    if (tokenAnterior && actual.current?.token !== tokenAnterior) {
+      return Promise.resolve(actual.current?.token ?? null);
+    }
+    if (pendiente.current?.turno === turno) return pendiente.current.promesa;
+
+    const promesa = Promise.resolve().then(() => conBloqueoSesion(() => {
+      if (turno !== generacion.current || localStorage.getItem(SESION_CERRADA)) return null;
+      return authRequest('renovar');
+    })).then((datos) => {
+      if (turno !== generacion.current || !datos) return null;
+      if (actual.current && actual.current.usuario.id !== datos.usuario.id) {
+        actualizar(null);
+        return null;
+      }
+      return actualizar(datos).token;
+    }).catch(() => {
+      if (turno === generacion.current) {
+        localStorage.setItem(SESION_CERRADA, '1');
+        actualizar(null);
+      }
+      return null;
+    }).finally(() => {
+      if (pendiente.current?.promesa === promesa) pendiente.current = null;
+    });
+    pendiente.current = { turno, promesa };
+    return promesa;
+  }, [actualizar]);
 
   useEffect(() => {
     for (const key of ['sc_sesion', 'sc_usuarios', 'sc_roles']) localStorage.removeItem(key);
+    sessionStorage.removeItem('sc_api_session');
+    let montado = true;
 
-    if (!sesionInicial) {
-      sessionStorage.removeItem(SESSION_KEY);
-      return;
-    }
-
-    const controller = new AbortController();
-    authRequest('me', {
-      headers: { Authorization: 'Bearer ' + sesionInicial.token },
-      signal: controller.signal,
-    }).then((usuario) => {
-      if (!controller.signal.aborted) setSesion({ ...sesionInicial, usuario: perfil(usuario) });
-    }).catch(() => {
-      if (!controller.signal.aborted) sessionStorage.removeItem(SESSION_KEY);
-    }).finally(() => {
-      if (!controller.signal.aborted) setVerificando(false);
+    renovar().finally(() => {
+      if (montado) setVerificando(false);
     });
-    return () => controller.abort();
-  }, [sesionInicial]);
+
+    const sincronizar = ({ key, newValue }) => {
+      if (key === SESION_CERRADA && newValue) {
+        generacion.current++;
+        actualizar(null);
+      }
+    };
+    window.addEventListener('storage', sincronizar);
+    return () => {
+      montado = false;
+      window.removeEventListener('storage', sincronizar);
+    };
+  }, [actualizar, renovar]);
 
   useEffect(() => {
     if (!sesion) return;
-    const timer = setTimeout(() => {
-      sessionStorage.removeItem(SESSION_KEY);
-      setSesion(null);
-    }, Math.max(0, sesion.expiresAt - Date.now()));
+    const restante = sesion.expiresAt - Date.now();
+    const anticipacion = Math.min(30000, restante / 2);
+    const timer = setTimeout(() => renovar(sesion.token), Math.max(1000, restante - anticipacion));
     return () => clearTimeout(timer);
-  }, [sesion]);
+  }, [sesion, renovar]);
 
   const login = async (email, password) => {
-    const respuesta = await enviarDatos('login', { email: email.trim(), password });
-    const usuario = await authRequest('me', { headers: { Authorization: 'Bearer ' + respuesta.token } });
-    const datos = { token: respuesta.token, expiresAt: Date.now() + respuesta.expiresIn * 1000 };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(datos));
-    setSesion({ ...datos, usuario: perfil(usuario) });
+    const turno = ++generacion.current;
+    await conBloqueoSesion(async () => {
+      const respuesta = await authRequest('login', { email: email.trim(), password });
+      if (turno !== generacion.current) return;
+      localStorage.removeItem(SESION_CERRADA);
+      actualizar(respuesta);
+    });
   };
 
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setSesion(null);
-  }, []);
+  const logout = useCallback(async () => {
+    generacion.current++;
+    localStorage.setItem(SESION_CERRADA, '1');
+    actualizar(null);
+    try {
+      await conBloqueoSesion(() => authRequest('logout'));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [actualizar]);
 
-  const token = sesion?.token;
-  const solicitar = useCallback(async (ruta, { signal, body, method = body ? 'POST' : 'GET' } = {}) => {
-    if (!token) throw Object.assign(new Error('La sesión no está disponible.'), { status: 401 });
-
-    const headers = { Authorization: 'Bearer ' + token };
-    if (body) headers['Content-Type'] = 'application/json';
-    const respuesta = await fetch(ruta, {
-      method,
-      headers,
-      signal,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (respuesta.status === 401 && leerSesion()?.token === token) logout();
-    if (!respuesta.ok) throw Object.assign(new Error('La solicitud no se completó.'), { status: respuesta.status });
-    return respuesta.status === 204 ? undefined : respuesta.json();
-  }, [token, logout]);
+  const solicitar = useCallback(async (ruta, opciones = {}) => {
+    const token = actual.current?.token;
+    const turno = generacion.current;
+    if (!token) throw errorHttp(401);
+    try {
+      return await solicitudAutenticada(ruta, opciones, token, (anterior) =>
+        turno === generacion.current ? renovar(anterior) : null);
+    } catch (error) {
+      if (error.status === 401 && turno === generacion.current && actual.current) {
+        await logout();
+      }
+      throw error;
+    }
+  }, [logout, renovar]);
 
   return (
     <AuthContext.Provider value={{
@@ -118,7 +144,7 @@ export const AuthProvider = ({ children }) => {
       login,
       logout,
       solicitar,
-      registrar: (datos) => enviarDatos('registro', datos),
+      registrar: (datos) => authRequest('registro', datos),
     }}>
       {children}
     </AuthContext.Provider>

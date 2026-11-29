@@ -33,6 +33,7 @@ const Login = () => {
     <div className="container mt-5" style={{ maxWidth: 420 }}>
       <h1 className="mb-3">Iniciar sesión</h1>
       {location.state?.aviso && <p className="alert alert-success">{location.state.aviso}</p>}
+      {location.state?.errorSesion && <p className="alert alert-warning" role="alert">{location.state.errorSesion}</p>}
       <form onSubmit={enviar}>
         <div className="mb-3">
           <label htmlFor="email" className="form-label">Correo electrónico</label>
