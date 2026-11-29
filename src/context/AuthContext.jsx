@@ -93,20 +93,20 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const token = sesion?.token;
-  const solicitar = useCallback(async (ruta, { signal, body } = {}) => {
+  const solicitar = useCallback(async (ruta, { signal, body, method = body ? 'POST' : 'GET' } = {}) => {
     if (!token) throw Object.assign(new Error('La sesión no está disponible.'), { status: 401 });
 
     const headers = { Authorization: 'Bearer ' + token };
     if (body) headers['Content-Type'] = 'application/json';
     const respuesta = await fetch(ruta, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers,
       signal,
       body: body ? JSON.stringify(body) : undefined,
     });
     if (respuesta.status === 401 && leerSesion()?.token === token) logout();
     if (!respuesta.ok) throw Object.assign(new Error('La solicitud no se completó.'), { status: respuesta.status });
-    return respuesta.json();
+    return respuesta.status === 204 ? undefined : respuesta.json();
   }, [token, logout]);
 
   return (
