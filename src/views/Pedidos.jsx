@@ -29,7 +29,7 @@ function TarjetaPedido({ pedido, esCliente }) {
 
 const Pedidos = ({ integrado = false }) => {
   const { rol, roles } = useAuth();
-  const { datos: pedidos, error } = useConsultaPedidos('/api/v1/pedidos');
+  const { datos: pedidos, error } = useConsultaPedidos('/api/v1/ventas');
   const esCliente = rol === 'cliente';
 
   return (

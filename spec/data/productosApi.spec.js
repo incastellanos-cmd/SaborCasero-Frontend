@@ -18,7 +18,7 @@ describe('API de productos', () => {
       id: 42, codigo: 'PR001', nombre: 'Pastel de choclo', categoria: 'Plato fuerte',
       precio: 8500, stock: 3, tiempo_prep: 15, imagen: '/imagenes/pastel-de-choclo.jpg',
     }]);
-    expect(fetch).toHaveBeenCalledWith('/api/v1/productos', { signal });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/catalogo', { signal });
   });
 
   it('consulta el detalle por id y distingue un producto inexistente', async () => {
@@ -26,7 +26,7 @@ describe('API de productos', () => {
     vi.stubGlobal('fetch', fetch);
 
     await expect(buscarProducto(42)).rejects.toMatchObject({ status: 404 });
-    expect(fetch).toHaveBeenCalledWith('/api/v1/productos/42', { signal: undefined });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/catalogo/42', { signal: undefined });
   });
 
   it('mantiene un catálogo vacío sin agregar registros locales', async () => {

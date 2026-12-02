@@ -34,7 +34,7 @@ const Checkout = () => {
     setEnviando(true);
     setError('');
     try {
-      const pedido = await solicitar('/api/v1/pedidos', { body: datos });
+      const pedido = await solicitar('/api/v1/ventas', { body: datos });
       confirmarItems(items);
       navigate('/compra/exitosa?pedido=' + pedido.id, { replace: true });
     } catch (fallo) {

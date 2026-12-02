@@ -9,7 +9,7 @@ describe('renovación de la sesión', () => {
     vi.stubGlobal('fetch', fetch);
 
     await authRequest('renovar');
-    expect(fetch).toHaveBeenCalledWith('/api/v1/auth/renovar', {
+    expect(fetch).toHaveBeenCalledWith('/api/v1/sesion/renovar', {
       method: 'POST', credentials: 'same-origin', headers: { 'X-Sabor-Sesion': '1' }, body: undefined,
     });
   });
@@ -20,7 +20,7 @@ describe('renovación de la sesión', () => {
     const renovar = vi.fn().mockResolvedValue('acceso-nuevo');
     vi.stubGlobal('fetch', fetch);
 
-    await expect(solicitudAutenticada('/api/v1/pedidos', {}, 'acceso-anterior', renovar))
+    await expect(solicitudAutenticada('/api/v1/ventas', {}, 'acceso-anterior', renovar))
       .rejects.toMatchObject({ status: 401 });
     expect(renovar).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -31,14 +31,14 @@ describe('renovación de la sesión', () => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response('{"id":1}'));
     vi.stubGlobal('fetch', fetch);
-    await expect(solicitudAutenticada('/api/v1/pedidos', {}, 'acceso', async () => 'nuevo'))
+    await expect(solicitudAutenticada('/api/v1/ventas', {}, 'acceso', async () => 'nuevo'))
       .resolves.toEqual({ id: 1 });
   });
 
   it('no reintenta si no se renueva la sesión', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
     vi.stubGlobal('fetch', fetch);
-    await expect(solicitudAutenticada('/api/v1/pedidos', {}, 'acceso', async () => null))
+    await expect(solicitudAutenticada('/api/v1/ventas', {}, 'acceso', async () => null))
       .rejects.toMatchObject({ status: 401 });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -46,7 +46,7 @@ describe('renovación de la sesión', () => {
   it('no intenta renovar ante un permiso denegado', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 403 })));
     const renovar = vi.fn();
-    await expect(solicitudAutenticada('/api/v1/productos', {}, 'acceso', renovar))
+    await expect(solicitudAutenticada('/api/v1/catalogo', {}, 'acceso', renovar))
       .rejects.toMatchObject({ status: 403 });
     expect(renovar).not.toHaveBeenCalled();
   });

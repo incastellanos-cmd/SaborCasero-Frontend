@@ -2,7 +2,7 @@ import { formatoTotal } from '../data/pedidosApi';
 import { useConsultaPedidos } from '../data/useConsultaPedidos';
 
 export default function DetallesPedido({ id }) {
-  const { datos, error } = useConsultaPedidos('/api/v1/pedidos/' + id + '/detalles');
+  const { datos, error } = useConsultaPedidos('/api/v1/ventas/' + id + '/detalles');
 
   if (error) return <p className="text-danger" role="alert">No se pudo consultar el detalle del pedido.</p>;
   if (!datos) return <p role="status">Cargando detalles…</p>;

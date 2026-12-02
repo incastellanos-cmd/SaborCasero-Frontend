@@ -29,17 +29,17 @@ async function solicitar(ruta, signal) {
 }
 
 export async function listarProductos(signal) {
-  const productos = await solicitar('/api/v1/productos', signal);
+  const productos = await solicitar('/api/v1/catalogo', signal);
   return productos.map(adaptarProducto);
 }
 
 export async function buscarProducto(id, signal) {
-  const producto = await solicitar('/api/v1/productos/' + encodeURIComponent(id), signal);
+  const producto = await solicitar('/api/v1/catalogo/' + encodeURIComponent(id), signal);
   return adaptarProducto(producto);
 }
 
 export function listarProductosAdmin(solicitar, signal) {
-  return solicitar('/api/v1/productos', { signal });
+  return solicitar('/api/v1/catalogo', { signal });
 }
 
 export function prepararProductoAdmin(form) {
@@ -70,14 +70,14 @@ export function prepararProductoAdmin(form) {
 }
 
 export function guardarProductoAdmin(solicitar, id, body) {
-  return solicitar(id === null ? '/api/v1/productos' : '/api/v1/productos/' + id, {
+  return solicitar(id === null ? '/api/v1/catalogo' : '/api/v1/catalogo/' + id, {
     method: id === null ? 'POST' : 'PUT',
     body,
   });
 }
 
 export function eliminarProductoAdmin(solicitar, id) {
-  return solicitar('/api/v1/productos/' + id, { method: 'DELETE' });
+  return solicitar('/api/v1/catalogo/' + id, { method: 'DELETE' });
 }
 
 export function errorProductoAdmin(error, operacion) {
